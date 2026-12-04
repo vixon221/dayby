@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DayBy — планировщик дел</title>
+<style>
+:root{
+  --bg:#FFF1EA; --surface:#FFE5DC; --card:#FFFFFF; --text:#3E4034; --muted:#8C8590;
+  --coral:#D9807C; --lilac:#9C919E; --ebony:#555A47; --line:#EBD3CB; --on-accent:#FFFFFF;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#171B18;--surface:#212621;--card:#262C27;--text:#EADFD8;--muted:#9A929C;--line:#363D37;--ebony:#6E745D;}
+}
+:root[data-theme="dark"]{--bg:#171B18;--surface:#212621;--card:#262C27;--text:#EADFD8;--muted:#9A929C;--line:#363D37;--ebony:#6E745D;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/20px "Manrope","Segoe UI",system-ui,sans-serif;transition:background .3s,color .3s}
+h1,h2,h3{font-family:"Manrope","Segoe UI",system-ui,sans-serif;margin:0}
+h1{font-size:32px;line-height:32px;font-weight:700}
+h2{font-size:24px;line-height:24px;font-weight:700}
+h3{font-size:20px;line-height:18px;font-weight:600}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--coral)}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 20px;cursor:pointer;background:var(--ebony);color:var(--on-accent)}
+.btn.coral{background:var(--coral)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:focus-visible,input:focus-visible,.task:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:48px 0 64px}
+.hero p{max-width:46ch;color:var(--muted);font-size:16px;line-height:24px;margin:16px 0 24px}
+.hero h1{font-size:44px;line-height:48px;max-width:16ch}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.lotus{width:100%;max-width:340px;margin:0 auto;display:block}
+.app{background:var(--surface);border-radius:28px;padding:24px;display:grid;grid-template-columns:260px 1fr;gap:24px;margin-bottom:64px}
+.ring{position:relative;width:170px;height:170px;margin:12px auto}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:32px}
+.ring span{position:absolute;left:0;right:0;bottom:46px;text-align:center;color:var(--muted);font-size:12px}
+.lists button{display:flex;justify-content:space-between;width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid transparent;border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer}
+.lists button.on{border-color:var(--coral)}
+.add{display:flex;gap:8px;margin:16px 0}
+input{flex:1;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.task{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;border:0;width:100%;font:inherit;color:var(--text);text-align:left}
+.box{width:22px;height:22px;border-radius:7px;border:2px solid var(--lilac);display:grid;place-items:center;flex:none;color:var(--on-accent)}
+.done .box{background:var(--coral);border-color:var(--coral)}
+.done .t{text-decoration:line-through;color:var(--muted)}
+.x{margin-left:auto;color:var(--muted)}
+.empty{color:var(--muted);padding:16px 0}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 64px}
+.sw{border-radius:18px;padding:18px 14px;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;font-weight:600}
+.sw small{font-weight:400;opacity:.8}
+footer{padding:24px 0 40px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:820px){.hero,.app{grid-template-columns:1fr}.hero h1{font-size:34px;line-height:38px}.pal{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="wrap">
+  <header>
+   <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><use href="#lotus"/></svg>
+    DayBy
+   </div>
+   <button class="btn ghost" @click="toggleTheme" :aria-label="dark ? 'Включить светлую тему' : 'Включить тёмную тему'">{{ dark ? 'Светлая тема' : 'Тёмная тема' }}</button>
+  </header>
+
+  <section class="hero">
+   <div>
+    <h1>Дела на день — спокойно и по порядку</h1>
+    <p>DayBy собирает задачи в списки, показывает прогресс и помогает не потерять важное. Попробуйте прямо здесь: добавьте задачу и отметьте выполненные.</p>
+    <div class="row">
+     <a href="#demo" style="text-decoration:none"><button class="btn coral">Попробовать</button></a>
+     <a href="#colors" style="text-decoration:none"><button class="btn ghost">Палитра</button></a>
+    </div>
+   </div>
+   <svg class="lotus" viewBox="0 0 100 100" role="img" aria-label="Логотип DayBy — цветок лотоса"><use href="#lotus"/></svg>
+  </section>
+
+  <section class="app" id="demo">
+   <aside>
+    <h3>Мои списки</h3>
+    <div class="ring" role="img" :aria-label="'Выполнено ' + percent + '%'">
+     <svg viewBox="0 0 120 120" width="170" height="170">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--coral)" stroke-width="9" stroke-linecap="round"
+        :stroke-dasharray="326.7" :stroke-dashoffset="326.7 * (1 - percent/100)" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset .5s"/>
+     </svg>
+     <b>{{ percent }}%</b>
+    </div>
+    <div class="lists">
+     <button v-for="l in lists" :key="l.id" :class="{on: l.id===current}" @click="current=l.id">
+      <span>{{ l.name }}</span><span>{{ doneIn(l.id) }}/{{ totalIn(l.id) }}</span>
+     </button>
+    </div>
+   </aside>
+
+   <div>
+    <h2>{{ currentName }}</h2>
+    <div class="add">
+     <input v-model.trim="draft" @keyup.enter="addTask" placeholder="Новая задача" aria-label="Новая задача">
+     <button class="btn" @click="addTask">Добавить</button>
+    </div>
+    <button v-for="t in visible" :key="t.id" class="task" :class="{done:t.done}" @click="t.done=!t.done" :aria-pressed="t.done">
+     <span class="box"><svg v-if="t.done" width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+     <span class="t">{{ t.text }}</span>
+     <span class="x" role="button" tabindex="0" aria-label="Удалить" @click.stop="remove(t.id)" @keyup.enter.stop="remove(t.id)">✕</span>
+    </button>
+    <p class="empty" v-if="!visible.length">В этом списке пока пусто. Добавьте первую задачу.</p>
+   </div>
+  </section>
+
+  <section id="colors">
+   <h2>Цвета DayBy</h2>
+   <div class="pal">
+    <div class="sw" style="background:#FFE5DC;color:#3E4034">Powder Petal<small>#FFE5DC</small></div>
+    <div class="sw" style="background:#D9807C;color:#fff">Light Coral<small>#D9807C</small></div>
+    <div class="sw" style="background:#9C919E;color:#fff">Lilac Ash<small>#9C919E</small></div>
+    <div class="sw" style="background:#555A47;color:#fff">Ebony<small>#555A47</small></div>
+   </div>
+  </section>
+  <footer>DayBy: планировщик дел</footer>
+ </div>
+
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+   <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3B7A8"/><stop offset="1" stop-color="#D9807C"/></linearGradient>
+   <g id="lotus" fill="url(#g)">
+    <path d="M50 12 C62 28 64 50 50 78 C36 50 38 28 50 12Z" opacity=".95"/>
+    <path d="M24 26 C40 34 48 54 50 78 C28 70 16 50 24 26Z" opacity=".8"/>
+    <path d="M76 26 C60 34 52 54 50 78 C72 70 84 50 76 26Z" opacity=".8"/>
+    <path d="M6 48 C26 48 42 62 50 80 C26 84 10 70 6 48Z" opacity=".65"/>
+    <path d="M94 48 C74 48 58 62 50 80 C74 84 90 70 94 48Z" opacity=".65"/>
+   </g>
+  </defs>
+ </svg>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script>
+const { createApp, ref, computed } = Vue;
+createApp({
+  setup(){
+    const dark = ref(false);
+    try { dark.value = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){}
+    const apply = () => document.documentElement.setAttribute('data-theme', dark.value ? 'dark' : 'light');
+    apply();
+    const toggleTheme = () => { dark.value = !dark.value; apply(); };
+
+    const lists = [{id:'cal',name:'Календарь'},{id:'cre',name:'Творчество'},{id:'me',name:'Личное'}];
+    const current = ref('cal');
+    let n = 10;
+    const tasks = ref([
+      {id:1,list:'cal',text:'Встреча с командой в 11:00',done:true},
+      {id:2,list:'cal',text:'Записаться к врачу',done:false},
+      {id:3,list:'cre',text:'Набросать эскиз логотипа',done:true},
+      {id:4,list:'cre',text:'Выбрать палитру для проекта',done:false},
+      {id:5,list:'me',text:'Прогулка 30 минут',done:false},
+      {id:6,list:'me',text:'Позвонить маме',done:true},
+    ]);
+    const draft = ref('');
+    const visible = computed(() => tasks.value.filter(t => t.list === current.value));
+    const currentName = computed(() => lists.find(l => l.id === current.value).name);
+    const totalIn = id => tasks.value.filter(t => t.list === id).length;
+    const doneIn = id => tasks.value.filter(t => t.list === id && t.done).length;
+    const percent = computed(() => tasks.value.length ? Math.round(tasks.value.filter(t => t.done).length / tasks.value.length * 100) : 0);
+    const addTask = () => { if(!draft.value) return; tasks.value.push({id:n++,list:current.value,text:draft.value,done:false}); draft.value=''; };
+    const remove = id => { tasks.value = tasks.value.filter(t => t.id !== id); };
+    return {dark,toggleTheme,lists,current,visible,currentName,totalIn,doneIn,percent,draft,addTask,remove};
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
